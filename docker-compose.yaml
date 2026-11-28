@@ -6,8 +6,8 @@ services:
     ports:
       - "3005:3005"
     env_file:
-      - ./apps/bank-webhook
-      - ./packages/db
+      - ./apps/bank-webhook/.env
+      - ./packages/db/.env
 
   hdfcDummyApi:
     image: anmolban/hdfc-bank-dummy-api
@@ -17,8 +17,8 @@ services:
     environment:
       - CONTAINER_NAME=bank-webhook-container
     env_file:
-      - ./apps/hdfc-bank-dummy-api
-      - ./packages/db
+      - ./apps/hdfc-bank-dummy-api/.env
+      - ./packages/db/.env
   
   user-app:
     image: anmolban/user-app
@@ -26,4 +26,5 @@ services:
     ports:
       - "3000:3000"
     env_file:
-      - ./packages/db
+      - ./apps/user-app/.env
+      - ./packages/db/.env
