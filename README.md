@@ -1,81 +1,89 @@
-# Turborepo starter
+# Paytm Wallet
 
-This is an official starter Turborepo.
+[![CI](https://github.com/anmolBan/Paytm-Wallet-Application-2/actions/workflows/ci.yml/badge.svg)](https://github.com/anmolBan/Paytm-Wallet-Application-2/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Using this example
+A Paytm-style digital wallet built as a **Turborepo** monorepo. Users can top up their wallet from a (simulated) bank, send money to other users peer-to-peer, and see their transaction history. Bank top-ups are confirmed asynchronously through a **webhook** service, the same way real payment gateways work.
 
-Run the following command:
+## Architecture
 
-```sh
-npx create-turbo@latest
+```text
+┌─────────────┐   1. start on-ramp    ┌──────────────────────┐
+│  user-app   │ ────────────────────▶ │ hdfc-bank-dummy-api  │  (simulated bank, :3004)
+│ (Next.js)   │                       └──────────┬───────────┘
+│   :3000     │                                  │ 2. payment result
+└──────┬──────┘                                  ▼
+       │                              ┌──────────────────────┐
+       │  reads balance / txns        │    bank-webhook      │  (Express, :3005)
+       │                              │ verifies + credits   │
+       ▼                              └──────────┬───────────┘
+┌───────────────────────────────────────────────▼──────────┐
+│                 PostgreSQL (via Prisma, @repo/db)         │
+└───────────────────────────────────────────────────────────┘
 ```
 
-## What's inside?
+## Apps and packages
 
-This Turborepo includes the following packages/apps:
+| Path | Description |
+|---|---|
+| `apps/user-app` | Next.js wallet app: sign up / sign in (NextAuth), dashboard, add money, P2P transfers, transaction history |
+| `apps/merchant-app` | Next.js app for merchants |
+| `apps/bank-webhook` | Express service that receives bank callbacks, validates them and credits balances in a DB transaction |
+| `apps/hdfc-bank-dummy-api` | Express service that simulates a bank's payment API |
+| `packages/db` | Prisma schema and client (User, Merchant, Balance, OnRampTransaction, p2pTransfer, …) |
+| `packages/ui` | Shared React components |
+| `packages/store` | Shared client state |
+| `packages/zod-types` | Shared Zod validation schemas |
 
-### Apps and Packages
+## Tech stack
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+Next.js 14 · React · TypeScript · NextAuth · Express · Prisma · PostgreSQL · Zod · Tailwind CSS · Turborepo · Docker
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+## Getting started
 
-### Utilities
+**Prerequisites:** Node.js 20+, npm 10+, and a PostgreSQL database.
 
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-```
-cd my-turborepo
-pnpm build
+```bash
+git clone https://github.com/anmolBan/Paytm-Wallet-Application-2.git
+cd Paytm-Wallet-Application-2
+npm install
 ```
 
-### Develop
+Create the env files from the examples and fill in your values:
 
-To develop all apps and packages, run the following command:
-
-```
-cd my-turborepo
-pnpm dev
-```
-
-### Remote Caching
-
-Turborepo can use a technique known as [Remote Caching](https://turbo.build/repo/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup), then enter the following commands:
-
-```
-cd my-turborepo
-npx turbo login
+```bash
+cp packages/db/.env.example packages/db/.env                       # DATABASE_URL
+cp apps/user-app/.env.example apps/user-app/.env                   # NEXTAUTH_URL, NEXT_PUBLIC_HDFC_URL, ...
+cp apps/bank-webhook/.env.example apps/bank-webhook/.env           # HDFC_SECRET
+cp apps/hdfc-bank-dummy-api/.env.example apps/hdfc-bank-dummy-api/.env   # HDFC_URL, WEBHOOK_URL
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+Generate the Prisma client, run migrations and start everything:
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
+```bash
+npm run generate:db
+cd packages/db && npx prisma migrate dev && cd ../..
+npm run dev
 ```
-npx turbo link
+
+### Docker
+
+Each service has its own Dockerfile, and `docker-compose.yaml` runs the published images:
+
+```bash
+docker compose up
 ```
 
-## Useful Links
+## Development
 
-Learn more about the power of Turborepo:
+```bash
+npm run build     # build all apps and packages
+npm run lint      # lint all workspaces
+npm run format    # format with Prettier
+```
 
-- [Tasks](https://turbo.build/repo/docs/core-concepts/monorepos/running-tasks)
-- [Caching](https://turbo.build/repo/docs/core-concepts/caching)
-- [Remote Caching](https://turbo.build/repo/docs/core-concepts/remote-caching)
-- [Filtering](https://turbo.build/repo/docs/core-concepts/monorepos/filtering)
-- [Configuration Options](https://turbo.build/repo/docs/reference/configuration)
-- [CLI Usage](https://turbo.build/repo/docs/reference/command-line-reference)
+CI builds the whole monorepo on every push and pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE) © Anmol Bansal
